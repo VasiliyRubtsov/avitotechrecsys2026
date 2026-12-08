@@ -1,0 +1,128 @@
+{
+ "model": {
+  "d": 128,
+  "ctx": true
+ },
+ "inputs": [
+  {
+   "name": "seq_cv_invd20",
+   "scale": "log",
+   "rank": true
+  },
+  {
+   "name": "seq_cv_pop",
+   "scale": "log"
+  },
+  {
+   "name": "seq_cv_norm",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_all_luo",
+   "scale": "log",
+   "rank": true
+  },
+  {
+   "name": "it_hist_et1_luo",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_et2_luo",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_et3_luo",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_et4_luo",
+   "scale": "log"
+  },
+  {
+   "name": "tj_nx_has",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_nx_d",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_nx_sign",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_nx_lgap",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_nlater",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_pv_has",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_pv_d",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_pv_lgap",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_last_d",
+   "scale": "clip10"
+  },
+  {
+   "name": "it_hist_bef_all",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_bef_et1",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_bef_et2",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_bef_et3",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_bef_et4",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_aftp_all",
+   "scale": "log",
+   "rank": true
+  },
+  {
+   "name": "it_hist_aftp_et1",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_aftp_et2",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_aftp_et3",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_aftp_et4",
+   "scale": "log"
+  }
+ ],
+ "holdout": 30000,
+ "epochs": 10,
+ "lr": 0.002,
+ "wd": 0.02,
+ "warmup": 500,
+ "cooldown": 0.2,
+ "explore_p": 0.02,
+ "pos_w": 0.5,
+ "pos_w_end": 0.1
+}

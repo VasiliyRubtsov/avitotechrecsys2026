@@ -1,0 +1,9 @@
+numpy
+pandas
+pyarrow
+polars
+scipy
+scikit-learn
+lightgbm
+numba
+torch

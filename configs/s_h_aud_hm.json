@@ -1,0 +1,403 @@
+{
+ "model": {
+  "d": 192,
+  "ctx": true,
+  "hist_enc": "gru",
+  "xb": true,
+  "ret_heads": 4,
+  "slots": 32
+ },
+ "inputs": [
+  {
+   "name": "seq_cv_invd20",
+   "scale": "log",
+   "rank": true
+  },
+  {
+   "name": "seq_cv_pop",
+   "scale": "log"
+  },
+  {
+   "name": "seq_cv_norm",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_all_luo",
+   "scale": "log",
+   "rank": true
+  },
+  {
+   "name": "it_hist_et1_luo",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_et2_luo",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_et3_luo",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_et4_luo",
+   "scale": "log"
+  },
+  {
+   "name": "tj_nx_has",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_nx_d",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_nx_sign",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_nx_lgap",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_nlater",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_pv_has",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_pv_d",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_pv_lgap",
+   "scale": "clip10"
+  },
+  {
+   "name": "tj_last_d",
+   "scale": "clip10"
+  },
+  {
+   "name": "it_hist_bef_all",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_bef_et1",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_bef_et2",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_bef_et3",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_bef_et4",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_aftp_all",
+   "scale": "log",
+   "rank": true
+  },
+  {
+   "name": "it_hist_aftp_et1",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_aftp_et2",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_aftp_et3",
+   "scale": "log"
+  },
+  {
+   "name": "it_hist_aftp_et4",
+   "scale": "log"
+  },
+  {
+   "name": "enc_fe_z",
+   "scale": "clip5"
+  },
+  {
+   "name": "enc_new_z",
+   "scale": "clip5"
+  },
+  {
+   "name": "enc_fe_raw",
+   "scale": "clip10",
+   "rank": true,
+   "raw": false
+  },
+  {
+   "name": "enc_new_raw",
+   "scale": "clip10",
+   "rank": true,
+   "raw": false
+  },
+  {
+   "name": "enc_hmax_raw",
+   "scale": "clip10",
+   "rank": true,
+   "raw": false
+  },
+  {
+   "name": "enc_fe_raw",
+   "scale": "presence"
+  },
+  {
+   "name": "tj_dens",
+   "scale": "clip10"
+  },
+  {
+   "name": "aud2_n",
+   "scale": "aff",
+   "mu": 2.271038,
+   "sd": 1.675993
+  },
+  {
+   "name": "aud2_f1_mean",
+   "scale": "aff",
+   "mu": 0.495109,
+   "sd": 0.196146
+  },
+  {
+   "name": "aud2_f1_dev",
+   "scale": "aff",
+   "mu": -0.009556,
+   "sd": 0.254072
+  },
+  {
+   "name": "aud2_f1_miss",
+   "scale": "aff",
+   "mu": 0.161405,
+   "sd": 0.256925
+  },
+  {
+   "name": "aud2_f2_mean",
+   "scale": "aff",
+   "mu": 0.477438,
+   "sd": 0.225037
+  },
+  {
+   "name": "aud2_f2_dev",
+   "scale": "aff",
+   "mu": -0.007344,
+   "sd": 0.249633
+  },
+  {
+   "name": "aud2_f2_miss",
+   "scale": "aff",
+   "mu": 0.117416,
+   "sd": 0.237336
+  },
+  {
+   "name": "aud2_f3_mean",
+   "scale": "aff",
+   "mu": 0.498448,
+   "sd": 0.209317
+  },
+  {
+   "name": "aud2_f3_dev",
+   "scale": "aff",
+   "mu": -0.005999,
+   "sd": 0.245343
+  },
+  {
+   "name": "aud2_f3_miss",
+   "scale": "aff",
+   "mu": 0.065625,
+   "sd": 0.186374
+  },
+  {
+   "name": "aud2_f5_sd",
+   "scale": "aff",
+   "mu": 0.047374,
+   "sd": 0.073391
+  },
+  {
+   "name": "aud2_f5_dev",
+   "scale": "aff",
+   "mu": -0.004173,
+   "sd": 0.110797
+  },
+  {
+   "name": "aud2_anon",
+   "scale": "aff",
+   "mu": 0.04385,
+   "sd": 0.106121
+  },
+  {
+   "name": "aud2_logH",
+   "scale": "aff",
+   "mu": 4.99479,
+   "sd": 0.535426
+  },
+  {
+   "name": "aud2_logM",
+   "scale": "aff",
+   "mu": 4.748831,
+   "sd": 0.435268
+  },
+  {
+   "name": "hau_mcos1",
+   "scale": "aff",
+   "mu": 0.540489,
+   "sd": 0.142008
+  },
+  {
+   "name": "hau_cosm1",
+   "scale": "aff",
+   "mu": 0.653499,
+   "sd": 0.162175
+  },
+  {
+   "name": "hau_conc1",
+   "scale": "aff",
+   "mu": 0.828448,
+   "sd": 0.123511
+  },
+  {
+   "name": "hau_mcos2",
+   "scale": "aff",
+   "mu": 0.535512,
+   "sd": 0.149792
+  },
+  {
+   "name": "hau_cosm2",
+   "scale": "aff",
+   "mu": 0.619316,
+   "sd": 0.164447
+  },
+  {
+   "name": "hau_conc2",
+   "scale": "aff",
+   "mu": 0.863884,
+   "sd": 0.138236
+  },
+  {
+   "name": "aud3_ucos",
+   "scale": "aff",
+   "mu": 0.704613,
+   "sd": 0.10751
+  },
+  {
+   "name": "aud3_uconc",
+   "scale": "aff",
+   "mu": 0.810376,
+   "sd": 0.086323
+  },
+  {
+   "name": "aud3_r1_mean",
+   "scale": "aff",
+   "mu": 0.488685,
+   "sd": 0.198201
+  },
+  {
+   "name": "aud3_r1_dev",
+   "scale": "aff",
+   "mu": -0.00084,
+   "sd": 0.27323
+  },
+  {
+   "name": "aud3_r5_mean",
+   "scale": "aff",
+   "mu": 0.498816,
+   "sd": 0.269631
+  },
+  {
+   "name": "aud3_r5_dev",
+   "scale": "aff",
+   "mu": -0.003158,
+   "sd": 0.149326
+  },
+  {
+   "name": "hub_cu_mean",
+   "scale": "aff",
+   "mu": 0.49884,
+   "sd": 0.071063
+  },
+  {
+   "name": "hub_cu_dev",
+   "scale": "aff",
+   "mu": -0.001494,
+   "sd": 0.119072
+  },
+  {
+   "name": "hub_cu_z",
+   "scale": "aff",
+   "mu": -0.171036,
+   "sd": 1.90848
+  },
+  {
+   "name": "hub_mx_mean",
+   "scale": "aff",
+   "mu": 0.844381,
+   "sd": 0.083797
+  },
+  {
+   "name": "hub_mx_dev",
+   "scale": "aff",
+   "mu": -0.000405,
+   "sd": 0.119445
+  },
+  {
+   "name": "hub_mx_z",
+   "scale": "aff",
+   "mu": -0.146612,
+   "sd": 1.793523
+  },
+  {
+   "name": "hub_mn_mean",
+   "scale": "aff",
+   "mu": 0.522588,
+   "sd": 0.075065
+  },
+  {
+   "name": "hub_mn_dev",
+   "scale": "aff",
+   "mu": -0.002099,
+   "sd": 0.116807
+  },
+  {
+   "name": "hub_m8_mean",
+   "scale": "aff",
+   "mu": 0.705284,
+   "sd": 0.10711
+  },
+  {
+   "name": "hub_m8_dev",
+   "scale": "aff",
+   "mu": -0.001771,
+   "sd": 0.185561
+  },
+  {
+   "name": "aud2_f5_dev",
+   "scale": "presence"
+  },
+  {
+   "name": "hau_mcos1",
+   "scale": "presence"
+  },
+  {
+   "name": "hau_mcos2",
+   "scale": "presence"
+  }
+ ],
+ "holdout": 0,
+ "teacher": "/root/work/teachers/t_v2.npy",
+ "teacher_w": 0.5,
+ "epochs": 10,
+ "lr": 0.002,
+ "wd": 0.02,
+ "warmup": 500,
+ "cooldown": 0.2,
+ "explore_p": 0.02,
+ "pos_w": 0.5,
+ "pos_w_end": 0.1,
+ "teacher_scale": 1.0
+}

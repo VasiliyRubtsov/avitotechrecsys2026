@@ -1,0 +1,21 @@
+{
+ "model": {
+  "d": 128,
+  "ctx": true
+ },
+ "inputs": [
+  {
+   "name": "xp_imp",
+   "scale": "log50"
+  }
+ ],
+ "holdout": 30000,
+ "epochs": 10,
+ "lr": 0.002,
+ "wd": 0.02,
+ "warmup": 500,
+ "cooldown": 0.2,
+ "explore_p": 0.02,
+ "pos_w": 0.5,
+ "pos_w_end": 0.1
+}
