@@ -1,94 +1,97 @@
-# Avito Tech RecSys 2026 — решение команды D
+# Avito Tech RecSys 2026
 
-Решение полностью воспроизводится из архива соревнования: сырые данные → признаки → учитель → студенты → дообучение на val →
-смесь → файл сабмита. Внешних данных и заранее посчитанных артефактов нет.
+Pipeline from the raw competition archive to the submission file: raw data → features → teacher → students → fine-tuning on the
+labelled val days → blend → submission. No external data and no precomputed artifacts are used.
 
-Public LB: 16 студентов, посчитанных этим кодом с нуля, — **0.40165**; та же смесь + вторая семья моделей (y1, вес 0.3) — ≈ **0.4027**.
+Public LB: 32 students + second model family y1 (`run/50_blend.py ... --y1 0.3`) — **0.40314**; 16 students alone — 0.40165.
 
-## Модель кратко
-Для каждой ленты нужно упорядочить её кандидатов (5–300 товаров); метрика — NDCG по ленте с релевантностью «клик».
+## Model summary
+For every feed the candidates (5–300 items) have to be ranked; the metric is per-feed NDCG with click relevance.
 
-1. **Признаки кандидата** (считаются из истории событий всех лент, без меток кликов):
-   - популярность товара в истории других пользователей до ленты и «после» неё — из пула будущих лент, прореженного до плотности test
-     (в train — случайная 1/55 лент, у варианта hz32 — 1/32 с горизонтом U(0, 96 ч), как у строки test, видящей часть 4-дневного
-     периода); ко-визиты с историей пользователя; «траектория» товара в чужих лентах (был ли он показан раньше/позже и где);
-   - оценки самообучаемого трансформер-энкодера траекторий пользователей (`enc_*`);
-   - **37 признаков «аудитории товара»**: кто раньше видел товар или взаимодействовал с ним (средние f1–f3, доля анонимов, длина
-     истории), насколько текущий пользователь похож на эту аудиторию (cos эмбеддингов пользователя / событий истории), стабильность
-     позиции товара. Дают ≈ +0.0015 и на val, и на public.
-   - вероятность того, что лента показана без ранжирования (модель `explore`, LightGBM).
-2. **Учитель** `t_v2` — среднее 14 сетей (3 набора входов, d = 128), обученных только на кликах train.
-3. **Студент** (`src/model.py`, рецепт `configs/s_h_aud.json`): set-transformer по кандидатам ленты (d = 192, контекст ленты) +
-   GRU по истории пользователя с отбором 16 ближайших к кандидату событий + плотный блок из 74 входов. Потеря: listwise softmax по
-   кликам + дистилляция учителя (вес 0.5) + вспомогательная позиционная потеря; 10 эпох по всему train (3.15 млн лент).
-4. **Дообучение на размеченных днях val** по 5 фолдам пользователей, 3 сида: ft24 (4 эпохи на 24.09) и fte2 (2 эпохи на обоих днях);
-   на val считаются out-of-fold, на test — среднее фолдов.
-5. **Смесь**: z-оценка внутри ленты, среднее по 16 (или 32) студентам в каждой ветке; итог = 0.5·train-only + 0.25·ft24 + 0.25·fte2.
-6. **Вторая семья моделей (y1)**, `run/60_y1.sh`: 3 своих студента (d = 384, 4 слоя, история до 256 событий, дистилляция того же
-   учителя) → одна эпоха на кликах с признаками аудитории и «исключающим» softmax (2 сида на студента) → дообучение на val
-   (4 сида) → z-среднее 24 предсказаний. В финале: 0.7 · z(смесь студентов) + 0.3 · z(y1).
+1. **Candidate features** (computed from the event histories of all feeds, no click labels):
+   - item popularity among other users before the feed and "after" it — taken from a pool of future feeds thinned to the test
+     density (train: a random 1/55 of feeds; the hz32 variant: 1/32 with a U(0, 96 h) horizon, like a test row that sees part of the
+     4-day period); co-visits with the user's history; the item's "trajectory" in other users' feeds (shown earlier / later, where);
+   - scores of a self-supervised transformer encoder of user trajectories (`enc_*`);
+   - **37 "item audience" features**: who saw or interacted with the item before (mean f1–f3, share of anonymous users, history
+     length), how similar the current user is to that audience (cosine of user / history-event embeddings), stability of the item's
+     position. ≈ +0.0015 on both val and public;
+   - probability that the feed was shown without ranking (`explore` model, LightGBM).
+2. **Teacher** `t_v2` — mean of 14 nets (3 input sets, d = 128) trained on train clicks only.
+3. **Student** (`src/model.py`, recipe `configs/s_h_aud.json`): set-transformer over the feed's candidates (d = 192, feed context) +
+   GRU over the user history with selection of the 16 events closest to the candidate + a dense block of 74 inputs. Loss: listwise
+   softmax over clicks + teacher distillation (weight 0.5) + an auxiliary position loss; 10 epochs over all of train (3.15 M feeds).
+4. **Fine-tuning on the labelled val days**, 5 user folds × 3 seeds: ft24 (4 epochs on 24.09) and fte2 (2 epochs on both days);
+   out-of-fold scores on val, fold mean on test.
+5. **Blend**: within-feed z-score, mean over the students in each branch; final = 0.5·train-only + 0.25·ft24 + 0.25·fte2.
+6. **Second model family (y1)**, `run/60_y1.sh`: 3 own students (d = 384, 4 layers, history up to 256 events, distilled from the same
+   teacher) → one epoch on clicks with the audience features and an "exclusive" softmax (2 seeds per student) → fine-tuning on val
+   (4 seeds) → z-mean of 24 predictions. Final: 0.7 · z(students) + 0.3 · z(y1).
 
-Val NDCG (out-of-fold): 16 студентов ≈ 0.4059, + y1 ≈ 0.4069.
+Val NDCG (out-of-fold): 32 students 0.4061, + y1 0.4071.
 
-## Ресурсы
-- GPU: NVIDIA с ≥ 32 ГБ (мерили на RTX 5090), CUDA, PyTorch 2.x. Обучение по две сети на GPU.
-- CPU/RAM/диск на один хост: ≥ 128 ядер, ≥ 256 ГБ RAM (признаки аудитории держат 251 млн строк в float64; пара студентов —
-  ≈ 40 ГБ), ≈ 500 ГБ диска (из них 19 ГБ архив, ≈ 60 ГБ признаков train, ≈ 40 ГБ признаков аудитории, ≈ 70 ГБ входов y1).
-- Время (замеры на хостах 4×RTX 5090, 384–512 ядер): признаки ≈ 1.5 ч, учителя 2.3 ч (7 GPU), студенты 4.5 ч, дообучение 40 мин,
-  y1 ≈ 3 ч. На двух хостах 4×5090 всё с нуля ≈ 11 ч; на одном — ≈ 16 ч (учителя в две волны).
-- Python 3.12: `pip install -r requirements.txt`.
+## Resources
+- GPU: NVIDIA with ≥ 32 GB (we used RTX 5090), CUDA 13.2. Students are trained two per GPU.
+- Per host: ≥ 128 CPU cores, ≥ 256 GB RAM (audience features hold 251 M rows in float64; a pair of students ≈ 40 GB),
+  ≈ 500 GB disk (19 GB archive, ≈ 60 GB train features, ≈ 40 GB audience features, ≈ 70 GB y1 inputs).
+- Time (hosts with 4×RTX 5090, 384–512 cores): features ≈ 1.5 h, teachers 2.3 h, students 4.5 h per 8 nets per host, fine-tuning
+  40 min, y1 ≈ 3 h. From scratch: ≈ 11 h on two 4-GPU hosts (16 students), ≈ 16 h on one.
+- Environment: Docker image `pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime` (Python 3.12, torch 2.15.0); the remaining packages
+  with pinned versions are in `requirements.txt` and are installed by `run/00_setup.sh`.
 
-## Запуск
-Пути: данные `/data/competition`, рабочий каталог `/root/work`, код в `/root/final_repo` (переменные в `run/env.sh`;
-скрипты `src/aud/*` и `src/y1/*` используют фиксированные `/root/work` и `/root/kit` — ссылку `/root/kit` создают сами шаги).
-Каждый шаг пишет `/root/work/logs/<шаг>.log` и строку в `/root/work/logs/pipeline.log`; повторный запуск пропускает готовое.
+## Running
+Data go to `/data/competition`, the working directory is `/root/work`, the code must be at `/root/final_repo`.
+`run/env.sh` (sourced by every step) sets:
+
+| variable | default | meaning |
+|---|---|---|
+| `REPO` | `/root/final_repo` | code location |
+| `DATA` | `/data/competition` | unpacked competition data (`train/`, `val/`, `test/`, `sample_submission.parquet`) |
+| `W` | `/root/work` | working directory: features, runs, logs |
+| `AVITO_DATA`, `AVITO_FLAT`, `AVITO_FEAT`, `AVITO_RUNS`, `AVITO_EXPLORE` | `$DATA`, `$W/flat`, `$W/feat`, `$W/runs`, `$W/explore/p_random.npy` | paths read by `src/*.py` |
+| `FEAT_THREADS`, `EXPLORE_THREADS`, `OMP_NUM_THREADS` | 48, 40, 8 | CPU threads for features, LightGBM, torch |
+
+`src/aud/*` and `src/y1/*` use the fixed paths `/root/work` and `/root/kit` (the steps create the `/root/kit` link themselves),
+so keep the default `REPO` and `W`. Every step writes `/root/work/logs/<step>.log` and a line to `/root/work/logs/pipeline.log`;
+a rerun skips finished steps.
 
 ```bash
-git clone <этот репозиторий> /root/final_repo && cd /root/final_repo
-cp <архив соревнования> /data/competition.zip
-bash run/00_setup.sh                     # пакеты + распаковка                                     3 мин
-bash run/10_features.sh                  # flatten, explore, признаки товара -> /root/work/feat      19 мин
-bash run/11_audience.sh                  # 37 столбцов аудитории                                     75 мин  (параллельно с 12)
-bash run/12_encoder.sh                   # корпуса + 4 энкодера на 4 GPU -> enc_*                    27 мин
-bash run/13_hz32.sh                      # вариант train-признаков -> /root/work/feat_hz32           1 мин
-HOST=a bash run/20_teachers.sh           # 8 учителей на 4 GPU                                       2 ч 15 мин
-HOST=b bash run/20_teachers.sh           # ещё 6 учителей (другой хост или вторая волна)
-bash run/21_dump_teacher.sh              # учитель t_v2 (все 14 runs/*/final.pt на одном хосте)      12 мин
-HOST=a bash run/30_students.sh           # студенты ha_s901..908, по 2 на GPU                        4 ч 30 мин
-HOST=b bash run/30_students.sh           # ha_s911..918 (другой хост или вторая волна); c, d — ещё 16
-bash run/40_finetune.sh ha_s901 ... ha_s918                                                         # 40 мин
-bash run/60_y1.sh                        # вторая семья (4 GPU)                                     ≈ 3 ч
-python run/50_blend.py submission.parquet ha_s901 ... ha_s918 --y1 0.3                              # 2 мин
+cp <competition archive> /data/competition.zip
+bash run/00_setup.sh                     # packages + unpacking                                       3 min
+bash run/10_features.sh                  # flatten, explore, item features -> /root/work/feat        19 min
+bash run/11_audience.sh                  # 37 audience columns                                       75 min  (in parallel with 12)
+bash run/12_encoder.sh                   # corpora + 4 encoders on 4 GPUs -> enc_*                   27 min
+bash run/13_hz32.sh                      # train-feature variant -> /root/work/feat_hz32              1 min
+HOST=a bash run/20_teachers.sh           # 8 teachers on 4 GPUs                                       2 h 15 min
+HOST=b bash run/20_teachers.sh           # 6 more teachers (another host or a second wave)
+bash run/21_dump_teacher.sh              # teacher t_v2 (all 14 runs/*/final.pt on one host)          12 min
+HOST=a bash run/30_students.sh           # students ha_s901..908, 2 per GPU                           4 h 30 min
+HOST=b bash run/30_students.sh           # ha_s911..918; HOST=c, d — ha_s961..968, ha_s971..978
+bash run/40_finetune.sh ha_s901 ... ha_s978                                                          # 40 min per 16 nets
+bash run/60_y1.sh                        # second family (4 GPUs)                                     ≈ 3 h
+python run/50_blend.py submission.parquet ha_s901 ... ha_s978 --y1 0.3                               # 2 min
 ```
-Учителям нужен только шаг 10; шаги 11–12 от него не зависят и идут параллельно. Если хостов несколько, между ними копируются
-`/root/work/{feat,feat_hz32,s2feat,teachers}`, а для `60_y1.sh` — ещё `/root/work/prep/<split>/extra_{aud2,aud3,hau,hub}.npy`
-(их пишет шаг 11). Для смеси файлы `runs/<сеть>/{pred,ft24,fte2}_{val,test}.npy` всех студентов собираются на одном хосте.
-`50_blend.py` печатает NDCG на val по веткам и пишет файл сабмита: для каждой пары (feed_id, item_id) test — ранг кандидата
-внутри ленты (больше = выше).
+Teachers need only step 10; steps 11–12 do not depend on them and run in parallel. With several hosts, copy
+`/root/work/{feat,feat_hz32,s2feat,teachers}` between them, and for `60_y1.sh` also `/root/work/prep/<split>/extra_{aud2,aud3,hau,hub}.npy`
+(written by step 11). For the blend, `runs/<net>/{pred,ft24,fte2}_{val,test}.npy` of all students must be on one host.
+`50_blend.py` prints val NDCG per branch and writes the submission: for every (feed_id, item_id) of test, the candidate's rank within
+the feed (higher = better).
 
-## Код
-| путь | что |
+## Code
+| path | what |
 |---|---|
-| `src/flatten.py` | сырые parquet → плоские массивы на кандидата / событие истории |
-| `src/explore.py` | модель «лента показана без ранжирования» (LightGBM) |
-| `src/feats_pop.py`, `src/feats_traj.py` | счётчики товара до/после ленты, ко-визиты, траектории, экспозиция |
-| `src/enc_corpus.py`, `src/encoder.py` | энкодер траекторий и его входы `enc_*` |
-| `src/aud/` | 37 признаков аудитории (`aud2`, `aud3`, `hau`, `hub`), `kit.py` — чтение плоских данных и метрика |
-| `src/data.py`, `src/model.py`, `src/train.py` | загрузка входов, сеть, обучение (несколько сетей на одной копии данных) |
-| `src/dump_teacher.py` | оценки учителя для всех кандидатов train |
-| `src/finetune.py` | дообучение на val по фолдам пользователей |
-| `src/y1/` | вторая семья моделей: подготовка входов, обучение, дообучение на val, ансамбль |
-| `configs/` | рецепты учителей (`t_*.json`) и студентов (`s_h_aud.json`; `s_h.json` — без признаков аудитории) |
-| `run/` | шаги конвейера |
+| `src/flatten.py` | raw parquet → flat per-candidate / per-history-event arrays |
+| `src/explore.py` | "feed shown without ranking" model (LightGBM) |
+| `src/feats_pop.py`, `src/feats_traj.py` | item counts before / after the feed, co-visits, trajectories, exposure |
+| `src/enc_corpus.py`, `src/encoder.py` | trajectory encoder and its `enc_*` inputs |
+| `src/aud/` | 37 audience features (`aud2`, `aud3`, `hau`, `hub`); `kit.py` — flat-data reader and metric |
+| `src/data.py`, `src/model.py`, `src/train.py` | input loading, network, training (several nets on one copy of the data) |
+| `src/dump_teacher.py` | teacher scores for all train candidates |
+| `src/finetune.py` | fine-tuning on val by user folds |
+| `src/y1/` | second model family: input preparation, training, val fine-tuning, ensemble |
+| `configs/` | teacher recipes (`t_*.json`) and student recipes (`s_h_aud.json`; `s_h.json` — without audience features) |
+| `run/` | pipeline steps |
 
-Дополнительно, не входит в финальную смесь по умолчанию: `run/31_students_hm.sh` — студенты с блоком сопоставления «кандидат ↔
-событие истории» (`configs/s_h_aud_hm.json`, флаги `model.xb`, `ret_heads`, `slots`; по одной сети на GPU — две в 32 ГБ не помещаются);
-с выключенными флагами сеть совпадает с базой.
-
-## Воспроизводимость
-- Признаки детерминированы (сиды зашиты: пул будущих лент — 7, explore — 11); пересчёт совпал с нашими рабочими файлами бит в бит
-  (счётчики, траектории, 37 столбцов аудитории, вариант hz32).
-- Обучение на GPU не бит-в-бит: энкодер при пересчёте коррелирует с исходным на 0.996, учитель — на 0.997; разброс студентов —
-  порядка разброса между сидами (16 студентов с нуля: val 0.40588 против 0.40606 у исходных, public 0.40165 против 0.40154).
-- Отложенная выборка y1 выбирается по вероятностям explore (многопоточный LightGBM слегка недетерминирован), поэтому её состав
-  при пересчёте меняется на доли процента.
+Optional, not in the default blend: `run/31_students_hm.sh` — students with a "candidate ↔ history event" matching block
+(`configs/s_h_aud_hm.json`, flags `model.xb`, `ret_heads`, `slots`; one net per GPU — two do not fit in 32 GB); mixed in with
+`50_blend.py ... --pool2 0.4 hm_s981,...`. With the flags off the network is identical to the base one.
