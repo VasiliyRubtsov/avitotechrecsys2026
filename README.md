@@ -3,6 +3,8 @@
 Pipeline from the raw competition archive to the submission file: raw data → features → teacher → students → fine-tuning on the
 labelled val days → blend → submission. No external data and no precomputed artifacts are used.
 
+**13th place on the private leaderboard.**
+
 Public LB: 32 students + second model family y1 (`run/50_blend.py ... --y1 0.3`) — **0.40314**; 16 students alone — 0.40165.
 
 ## Model summary
